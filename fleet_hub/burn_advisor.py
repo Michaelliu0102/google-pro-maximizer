@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import math
 from datetime import datetime
 from typing import Any
 
@@ -92,6 +93,26 @@ def _fmt_dual_en(pct_5h: float | None, pct_wk: float | None, eff: float | None) 
 
 def _plan_tier_label(plan_monthly_usd: float) -> str:
     return "Ultra" if plan_monthly_usd >= 100.0 else "Pro"
+
+
+def _flow_reset_window(flow_meta: dict[str, Any], cur: datetime, fallback_days: int) -> tuple[int, str, str]:
+    """Resolve Flow's exact remaining days and reset label from reset_at, falling back to month-end."""
+    reset_at = str(flow_meta.get("reset_at") or "").strip()
+    if not reset_at:
+        return fallback_days, f"月底仅剩 {fallback_days} 天", f"{fallback_days}d left"
+    try:
+        target = datetime.fromisoformat(reset_at.replace("Z", "+00:00"))
+        ref = cur if cur.tzinfo is not None else cur.astimezone()
+        if target.tzinfo is None:
+            target = target.replace(tzinfo=ref.tzinfo)
+        target_local = target.astimezone(ref.tzinfo)
+        delta_sec = (target_local - ref).total_seconds()
+        days_left = max(1, math.ceil(delta_sec / 86400.0)) if delta_sec > 0 else 1
+        date_zh = f"{target_local.month}月{target_local.day}日"
+        date_en = target_local.strftime("%b %d").replace(" 0", " ")
+        return days_left, f"{date_zh}重置，剩余 {days_left} 天", f"resets {date_en} · {days_left}d left"
+    except ValueError:
+        return fallback_days, f"月底仅剩 {fallback_days} 天", f"{fallback_days}d left"
 
 
 def build_burn_recommendations(
@@ -190,18 +211,19 @@ def build_burn_recommendations(
     flow_min_advice = min(100.0, max(50.0, flow_monthly_credits * 0.05))
     flow_urgent_min = max(200.0, flow_monthly_credits * 0.2)
     if isinstance(flow_credits, (int, float)) and flow_credits >= flow_min_advice:
-        per_day = flow_credits / days_left_inclusive
+        flow_days, flow_when_zh, flow_when_en = _flow_reset_window(flow_meta, cur, days_left_inclusive)
+        per_day = flow_credits / flow_days
         clips_per_day = per_day / 27.0  # ~27 credits per 9s 720p omni-1.2-flash clip
-        sev = "urgent" if days_left_inclusive <= 6 and flow_credits >= flow_urgent_min else "opportunity"
+        sev = "urgent" if flow_days <= 6 and flow_credits >= flow_urgent_min else "opportunity"
         advice.append(
             {
                 "severity": sev,
-                "pool": "Google Flow 月清零池",
-                "pool_en": "Google Flow Monthly Expiring",
-                "title": f"Flow 还剩 {flow_credits:,.0f} 积分（月底仅剩 {days_left_inclusive} 天，需日均烧 {per_day:,.0f} 点 ≈ {clips_per_day:.1f} 条 9s 720p 短片）",
-                "title_en": f"Flow has {flow_credits:,.0f} credits ({days_left_inclusive}d left · target {per_day:,.0f}/day ≈ {clips_per_day:.1f} 9s clips)",
-                "action": "月底过期不结转，建议批量投喂 `gflow video t2v / i2v`（2026-11 冲刺素材库或短剧母带）。",
-                "action_en": "Credits expire at month-end with zero rollover; queue `gflow video t2v / i2v` batches.",
+                "pool": "Google Flow 周期清零池",
+                "pool_en": "Google Flow Expiring Credits",
+                "title": f"Flow 还剩 {flow_credits:,.0f} 积分（{flow_when_zh}，需日均烧 {per_day:,.0f} 点 ≈ {clips_per_day:.1f} 条 9s 720p 短片）",
+                "title_en": f"Flow has {flow_credits:,.0f} credits ({flow_when_en} · target {per_day:,.0f}/day ≈ {clips_per_day:.1f} 9s clips)",
+                "action": "周期到期清零不结转，建议按节奏投喂 `gflow video t2v / i2v`。",
+                "action_en": "Credits expire on reset with zero rollover; queue `gflow video t2v / i2v` batches.",
                 "command": "gflow video t2v \"...\" --model omni-1.2-flash --duration 9 --aspect 9:16",
             }
         )
@@ -365,8 +387,9 @@ def compute_routing_verdict(
 
     expiring_pools: list[str] = []
     flow_exp_min = max(100.0, flow_monthly_credits * 0.15)
-    if isinstance(flow_credits, (int, float)) and flow_credits >= flow_exp_min and days_left <= 7:
-        expiring_pools.append(f"flow_credits ({flow_credits:,.0f} pts, {days_left}d left)")
+    flow_days_left, _, _ = _flow_reset_window(flow.get("meta") or {}, cur, days_left)
+    if isinstance(flow_credits, (int, float)) and flow_credits >= flow_exp_min and flow_days_left <= 7:
+        expiring_pools.append(f"flow_credits ({flow_credits:,.0f} pts, {flow_days_left}d left)")
     if isinstance(eg, dict) and isinstance(eg.get("days_left"), int) and eg["days_left"] <= 21 and float(eg.get("remaining") or 0) >= 1.0:
         expiring_pools.append(f"gcp_grant (${float(eg['remaining']):.2f}, {eg['days_left']}d left)")
 

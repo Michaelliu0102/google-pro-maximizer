@@ -5,6 +5,7 @@ from __future__ import annotations
 import calendar
 import concurrent.futures
 import json
+import math
 import os
 import re
 import shutil
@@ -505,6 +506,37 @@ def _parse_probe_json(stdout: str) -> dict[str, Any] | None:
     return None
 
 
+def _format_flow_reset(reset_at_iso: str, fallback_days: int) -> tuple[int, str, str]:
+    """Compute exact remaining days and bilingual reset text from Flow's real reset_at ISO timestamp."""
+    if not reset_at_iso:
+        return (
+            fallback_days,
+            f"本月剩余 {fallback_days} 天清零",
+            f"{fallback_days}d left until month-end expiry",
+        )
+    try:
+        target = datetime.fromisoformat(reset_at_iso.replace("Z", "+00:00"))
+        now_local = datetime.now().astimezone()
+        if target.tzinfo is None:
+            target = target.replace(tzinfo=now_local.tzinfo)
+        target_local = target.astimezone(now_local.tzinfo)
+        delta_sec = (target_local - now_local).total_seconds()
+        days_left = max(1, math.ceil(delta_sec / 86400.0)) if delta_sec > 0 else 1
+        date_zh = f"{target_local.month}月{target_local.day}日 {target_local.strftime('%H:%M')}"
+        date_en = target_local.strftime("%b %d %H:%M").replace(" 0", " ")
+        return (
+            days_left,
+            f"{date_zh} 重置（剩余 {days_left} 天）",
+            f"Resets {date_en} ({days_left}d left)",
+        )
+    except ValueError:
+        return (
+            fallback_days,
+            f"本月剩余 {fallback_days} 天清零",
+            f"{fallback_days}d left until month-end expiry",
+        )
+
+
 def _probe_flow_genie(db: FleetDB, privacy: bool = False) -> dict[str, Any]:
     """Probe gflow-cli credits silently via pure-HTTPS nzlxg wire probe (0 browser popups)."""
     secrets = load_secrets()
@@ -559,6 +591,7 @@ def _probe_flow_genie(db: FleetDB, privacy: bool = False) -> dict[str, Any]:
                     "credits": float(parsed["credits"]),
                     "email": parsed.get("email") or "",
                     "profile": parsed.get("profile") or "",
+                    "reset_at": str(parsed.get("reset_at") or ""),
                     "fetched_at": now_iso(),
                 }
                 db.set_meta("telemetry_gflow_json", json.dumps(snap, ensure_ascii=False))
@@ -596,6 +629,7 @@ def _probe_flow_genie(db: FleetDB, privacy: bool = False) -> dict[str, Any]:
             badge_en = f"🟡 Snapshot ({fetched_short})"
             badge_tone = "stale"
         denom = max(secrets.flow_monthly_credits, 1.0)
+        _, reset_zh, reset_en = _format_flow_reset(str(snap.get("reset_at") or ""), days_left)
         return {
             "pool": "flow_credits",
             "title": "Google Flow + Project Genie",
@@ -605,8 +639,8 @@ def _probe_flow_genie(db: FleetDB, privacy: bool = False) -> dict[str, Any]:
             "badge_tone": badge_tone,
             "primary": f"{credits:,.0f} 积分可用",
             "primary_en": f"{credits:,.0f} credits",
-            "detail": f"{email} · 本月剩余 {days_left} 天清零",
-            "detail_en": f"{email_en} · {days_left}d left until month-end expiry",
+            "detail": f"{email} · {reset_zh}",
+            "detail_en": f"{email_en} · {reset_en}",
             "pct": min(100.0, (credits / max(denom, 1.0)) * 100.0),
             "meta": snap,
         }

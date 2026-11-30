@@ -1536,6 +1536,32 @@ class TestFleetHub(unittest.TestCase):
         self.assertAlmostEqual(verdict["lens_roi_x"], 2.0, places=2)
         self.assertTrue(any("flow_credits" in p for p in verdict["expiring_pools"]))
 
+        # Real Flow reset_at (e.g. Dec 23) overrides calendar month-end (Nov 30)
+        from fleet_hub.gflow_wire_probe import _extract_reset_at_iso
+
+        iso = _extract_reset_at_iso([1050, 1, 2, 2, None, 1050, [1798002877, 998000000]])
+        self.assertEqual(iso, "2026-12-23T05:14:37+00:00")
+        cards_with_reset = [
+            {"pool": "flow_credits", "meta": {"credits": 1050.0, "reset_at": iso}},
+        ]
+        now_nov30 = datetime(2026, 11, 30, 14, 0, 0, tzinfo=timezone.utc)
+        adv_reset = build_burn_recommendations(
+            cards_with_reset,
+            now=now_nov30,
+            plan_monthly_usd=sec.plan_monthly_usd,
+            flow_monthly_credits=sec.flow_monthly_credits,
+        )
+        flow_reset_adv = next(a for a in adv_reset if "Flow" in a["pool"])
+        self.assertEqual(flow_reset_adv["severity"], "opportunity")
+        self.assertIn("23 天", flow_reset_adv["title"])
+        verdict_reset = compute_routing_verdict(
+            cards_with_reset,
+            now=now_nov30,
+            plan_monthly_usd=sec.plan_monthly_usd,
+            flow_monthly_credits=sec.flow_monthly_credits,
+        )
+        self.assertEqual(verdict_reset["expiring_pools"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

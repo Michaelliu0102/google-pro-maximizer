@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path
 from typing import Any
@@ -140,7 +141,23 @@ async def _extract_cookies_headless(profile_dir: Path, profile_name: str = "defa
     return pairs
 
 
-async def _query_nzlxg(profile_dir: Path, pairs: list[list[str]]) -> CreditsInfo:
+def _extract_reset_at_iso(frame: Any) -> str:
+    """Extract protobuf Timestamp [seconds, nanos] from nzlxg frame[6] as ISO-8601 UTC string."""
+    if not isinstance(frame, list) or len(frame) <= 6:
+        return ""
+    ts_node = frame[6]
+    if not isinstance(ts_node, list) or not ts_node:
+        return ""
+    secs = ts_node[0]
+    if isinstance(secs, bool) or not isinstance(secs, (int, float)) or secs < 1_700_000_000:
+        return ""
+    try:
+        return datetime.fromtimestamp(int(secs), tz=timezone.utc).isoformat(timespec="seconds")
+    except (OverflowError, OSError, ValueError):
+        return ""
+
+
+async def _query_nzlxg(profile_dir: Path, pairs: list[list[str]]) -> tuple[CreditsInfo, str]:
     """Query flow.google.com nzlxg RPC over pure HTTPS using cached cookies & system proxy."""
     ua = flow_wire.user_agent(profile_dir) or DEFAULT_UA
     headers = {
@@ -168,7 +185,7 @@ async def _query_nzlxg(profile_dir: Path, pairs: list[list[str]]) -> CreditsInfo
         frames = [payload for rpcid, payload in parse_frames(resp.text) if rpcid == "nzlxg"]
         if not frames:
             raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.UNPARSEABLE)
-        return CreditsInfo.from_nzlxg(frames[0])
+        return CreditsInfo.from_nzlxg(frames[0]), _extract_reset_at_iso(frames[0])
 
 
 def select_candidate_profiles(explicit_profile: str | None = None, store: Any = None) -> list[Any]:
@@ -212,13 +229,14 @@ async def _probe_profile(meta: Any) -> dict[str, Any]:
     pairs = _load_cookies(meta.name)
     if pairs:
         try:
-            info = await _query_nzlxg(meta.profile_dir, pairs)
+            info, reset_at = await _query_nzlxg(meta.profile_dir, pairs)
             return {
                 "status": "ok",
                 "authenticated": True,
                 "profile": meta.name,
                 "email": email,
                 "credits": info.credits,
+                "reset_at": reset_at,
                 "source": "httpx_wire_cached",
             }
         except Exception:
@@ -234,13 +252,14 @@ async def _probe_profile(meta: Any) -> dict[str, Any]:
 
     if pairs:
         try:
-            info = await _query_nzlxg(meta.profile_dir, pairs)
+            info, reset_at = await _query_nzlxg(meta.profile_dir, pairs)
             return {
                 "status": "ok",
                 "authenticated": True,
                 "profile": meta.name,
                 "email": email,
                 "credits": info.credits,
+                "reset_at": reset_at,
                 "source": "httpx_wire_refreshed",
             }
         except Exception:
@@ -264,13 +283,14 @@ async def _probe_profile(meta: Any) -> dict[str, Any]:
             pairs = []
         if pairs:
             try:
-                info = await _query_nzlxg(meta.profile_dir, pairs)
+                info, reset_at = await _query_nzlxg(meta.profile_dir, pairs)
                 return {
                     "status": "ok",
                     "authenticated": True,
                     "profile": meta.name,
                     "email": email,
                     "credits": info.credits,
+                    "reset_at": reset_at,
                     "source": "httpx_wire_renewed",
                 }
             except Exception:
