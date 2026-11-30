@@ -217,5 +217,5 @@ echo ""
 echo "Done! Next steps:"
 echo "  1. Start foreground cockpit: pro daemon (then open http://127.0.0.1:7788)"
 echo "  2. Or run in background   : pro service install"
-echo "  3. Calibrate Cloud credit : Click 'Settings / Calibrate' in the web cockpit ($10 Pro / $50 Ultra / $100 Ultra 20x)"
+echo '  3. Calibrate Cloud credit : Click "Settings / Calibrate" in the web cockpit ($10 Pro / $50 Ultra / $100 Ultra 20x)'
 echo "  4. Add '${BIN_DIR}' to your shell PATH if not already present."
