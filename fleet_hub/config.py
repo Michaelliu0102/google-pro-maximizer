@@ -1,4 +1,4 @@
-"""Configuration discovery and hot-reloadable secrets loader for Google AI Ultra Maximizer (Fleet-Hub)."""
+"""Configuration discovery and hot-reloadable secrets loader for Google AI Pro Maximizer (Fleet-Hub)."""
 
 from __future__ import annotations
 
@@ -40,11 +40,16 @@ def _discover_secrets_path() -> Path:
     env_path = os.environ.get("FLEET_SECRETS_PATH", "").strip()
     if env_path:
         return Path(env_path).expanduser()
-    primary = Path.home() / ".config" / "ultra-maximizer" / "secrets.env"
-    legacy = Path.home() / ".config" / "fleet-hub" / "secrets.env"
+    primary = Path.home() / ".config" / "pro-maximizer" / "secrets.env"
+    legacy_ultra = Path.home() / ".config" / "ultra-maximizer" / "secrets.env"
+    legacy_fleet = Path.home() / ".config" / "fleet-hub" / "secrets.env"
     if primary.exists():
         return primary
-    return legacy
+    if legacy_ultra.exists():
+        return legacy_ultra
+    if legacy_fleet.exists():
+        return legacy_fleet
+    return primary
 
 
 HUB_ROOT = _discover_hub_root()
@@ -131,8 +136,9 @@ class RuntimeSecrets:
     fleet_auto_proxy_port: int = 1082
     fleet_privacy_mode: bool = False
     ui_lang: str = "zh"
-    flow_monthly_credits: float = 25000.0
-    colab_monthly_cu: float = 2000.0
+    plan_monthly_usd: float = 19.99
+    flow_monthly_credits: float = 1000.0
+    colab_monthly_cu: float = 200.0
     paid_api_monthly_usd: float = 0.0
     paid_api_external_used_usd: float = 0.0
 
@@ -210,8 +216,9 @@ def load_secrets(secrets_path: Path = SECRETS_ENV_PATH) -> RuntimeSecrets:
         fleet_auto_proxy_port=_int("FLEET_AUTO_PROXY_PORT", 1082),
         fleet_privacy_mode=_bool("FLEET_PRIVACY_MODE", False),
         ui_lang=(_get("FLEET_LANG", "zh").lower() if _get("FLEET_LANG", "zh").lower() in ("zh", "en") else "zh"),
-        flow_monthly_credits=_float("FLOW_MONTHLY_CREDITS", 25000.0),
-        colab_monthly_cu=_float("COLAB_MONTHLY_CU", 2000.0),
+        plan_monthly_usd=_float("PLAN_MONTHLY_USD", 19.99),
+        flow_monthly_credits=_float("FLOW_MONTHLY_CREDITS", 1000.0),
+        colab_monthly_cu=_float("COLAB_MONTHLY_CU", 200.0),
         paid_api_monthly_usd=_float("PAID_API_MONTHLY_USD", 0.0),
         paid_api_external_used_usd=_float("PAID_API_EXTERNAL_USED_USD", 0.0),
     )

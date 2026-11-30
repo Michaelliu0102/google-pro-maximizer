@@ -1,4 +1,4 @@
-"""GitHub update checker and safe --ff-only self-updater for Google AI Ultra Maximizer."""
+"""GitHub update checker and safe --ff-only self-updater for Google AI Pro Maximizer."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def _github_get_json(url: str, secrets: RuntimeSecrets, timeout: float = 15.0) -
         headers={
             "Accept": "application/vnd.github+json",
             "Accept-Encoding": "gzip",
-            "User-Agent": f"google-ultra-maximizer/{__version__}",
+            "User-Agent": f"google-pro-maximizer/{__version__}",
         },
         method="GET",
     )

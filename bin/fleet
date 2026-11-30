@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Google AI Ultra Maximizer (Fleet-Hub) CLI."""
+"""Google AI Pro Maximizer (Fleet-Hub) CLI."""
 
 from __future__ import annotations
 
@@ -210,7 +210,7 @@ def cmd_check_update(args: argparse.Namespace) -> int:
         if not info.get("can_auto_update"):
             print(f"Auto-update blocked: {info.get('block_reason')}")
         else:
-            print("Run `ultra update` to fast-forward and restart service.")
+            print("Run `pro update` to fast-forward and restart service.")
     else:
         print(f"Up to date: v{info.get('local_version')} ({info.get('local_short_sha')})")
     return 0
@@ -228,7 +228,7 @@ def cmd_update(_args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="ultra", description="Google AI Ultra Maximizer (Fleet-Hub v3.0)")
+    parser = argparse.ArgumentParser(prog="pro", description="Google AI Pro Maximizer (Fleet-Hub v3.0)")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_scan = sub.add_parser("scan", help="Scan AI-Projects once")

@@ -19,6 +19,7 @@ from .updater import check_for_updates, perform_self_update
 from .worktree import approve_task, request_revision, resolve_repo_map
 
 NUMERIC_SETTINGS = (
+    "PLAN_MONTHLY_USD",
     "PAID_API_MONTHLY_USD",
     "PAID_API_EXTERNAL_USED_USD",
     "FLOW_MONTHLY_CREDITS",

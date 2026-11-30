@@ -19,9 +19,9 @@ DEFAULT_POOLS: tuple[tuple[str, float, str], ...] = (
     ("agy_core", 100.0, "% rolling"),
     ("paid_gemini_api", 0.0, "USD/mo"),
     ("ai_studio_daily", 100.0, "% daily"),
-    ("gdrive_bus", 30720.0, "GB"),
-    ("colab_cu", 2000.0, "CU/mo"),
-    ("flow_credits", 25000.0, "pts/mo"),
+    ("gdrive_bus", 5120.0, "GB"),
+    ("colab_cu", 200.0, "CU/mo"),
+    ("flow_credits", 1000.0, "pts/mo"),
 )
 
 

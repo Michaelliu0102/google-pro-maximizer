@@ -21,7 +21,7 @@ _BRIDGE_TS = 0.0
 _BRIDGE_DATA: list[dict[str, Any]] | None = None
 BRIDGE_TTL_SEC = 120.0
 
-GITHUB_REPO = "IMYin/google-ultra-maximizer"
+GITHUB_REPO = "Michaelliu0102/google-pro-maximizer"
 GITHUB_REPO_URL = f"https://github.com/{GITHUB_REPO}"
 _STAR_LOCK = threading.Lock()
 _STAR_TS = 0.0
@@ -79,7 +79,7 @@ def probe_antigravity_native() -> dict[str, Any]:
         "tone": "muted",
         "status": "未检测到",
         "status_en": "Not Detected",
-        "detail": "安装并登录 Antigravity 2.0 (Google AI Ultra) 开启原生遥测",
+        "detail": "安装并登录 Antigravity 2.0 (Google AI Pro) 开启原生遥测",
         "detail_en": "Install & sign in to Antigravity 2.0 for native telemetry",
         "action_url": "",
         "cli_installed": False,

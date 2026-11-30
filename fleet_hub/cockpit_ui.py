@@ -10,7 +10,7 @@ from typing import Any
 from . import __version__
 from .config import RuntimeSecrets, redact_path
 
-GITHUB_REPO_URL = "https://github.com/IMYin/google-ultra-maximizer"
+GITHUB_REPO_URL = "https://github.com/Michaelliu0102/google-pro-maximizer"
 
 _LEADING_EMOJI_RE = re.compile(r"^[\s🟢🟡🟠🔵⚪⚡🔄📋⚙️✅🤖📱🔥📊🧩🗂️🔗🕶️🔓🌐✏️🔑⚖️⭐☆★🎉✨]+")
 
@@ -35,7 +35,7 @@ ICONS: dict[str, str] = {
 
 STRINGS: dict[str, dict[str, str]] = {
     "zh": {
-        "page_title": "Google AI Ultra Maximizer",
+        "page_title": "Google AI Pro Maximizer",
         "runtime_fallback": "Antigravity 2.0 原生控制面",
         "btn_refresh": "刷新",
         "btn_wakeup": "唤醒 5h 池",
@@ -49,7 +49,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "sec_routing": "当下最优算力路由决策",
         "lbl_rec_coding": "主力编码",
         "lbl_rec_triage": "轻量调度",
-        "sec_advisor": "Google Ultra 算力榨干参谋",
+        "sec_advisor": "Google Pro 算力榨干参谋",
         "advisor_empty": "当前各算力池均处于健康平衡状态。",
         "sec_pools": "外部与云端算力池",
         "sec_wheels": "原生 Antigravity 运行底座",
@@ -77,6 +77,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "lbl_budget": "Cloud / Gemini API 本月赠金总额 (USD)",
         "lbl_rem_quick": "按 GCP 账单页「当前剩余美元」快速校准（可选，填了自动反推外部已用）",
         "lbl_ext_used": "外部已消耗金额 (USD)",
+        "lbl_plan_price": "订阅月费基数 (USD，用于 ROI 回本计算)",
         "lbl_flow_cap": "Flow 月度基础积分",
         "lbl_colab_cap": "Colab 月度 CU 基数",
         "lbl_model": "默认分诊模型",
@@ -94,14 +95,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "run_now": "执行",
         "footer_left": "纯本机 127.0.0.1 · 原生 Antigravity 2.0 驱动 · 快捷键：R 刷新 · S 校准 · Esc 关闭弹窗",
         "github_repo": "GitHub 仓库",
-        "star_prompt_title": "觉得 Google AI Ultra Maximizer 好用吗？",
+        "star_prompt_title": "觉得 Google AI Pro Maximizer 好用吗？",
         "star_prompt_desc": "给 GitHub 仓库点亮一颗 Star 支持开源迭代，点完有惊喜散花",
         "star_cta": "一键点亮 Star",
         "star_starring": "正在点亮…",
         "star_open_gh": "前往 GitHub 点 Star",
         "star_dismiss": "暂不",
         "star_thanks_title": "感谢你的 Star 支持！",
-        "star_thanks_desc": "祝你每天榨干双 5h 池与全部 Ultra 算力额度！",
+        "star_thanks_desc": "祝你每天榨干双 5h 池与全部 Pro 算力额度！",
         "btn_check_update": "检查更新",
         "upd_checking": "检查中…",
         "upd_title": "发现 GitHub 新版本",
@@ -115,7 +116,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "upd_behind": "领先本地 {n} 个提交",
     },
     "en": {
-        "page_title": "Google AI Ultra Maximizer",
+        "page_title": "Google AI Pro Maximizer",
         "runtime_fallback": "Antigravity 2.0 Native Control Plane",
         "btn_refresh": "Refresh",
         "btn_wakeup": "Wakeup 5h",
@@ -129,7 +130,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "sec_routing": "Next Best Routing Move",
         "lbl_rec_coding": "Coding Route",
         "lbl_rec_triage": "Triage Route",
-        "sec_advisor": "Ultra Burn Advisor",
+        "sec_advisor": "Pro Burn Advisor",
         "advisor_empty": "All quota pools are balanced.",
         "sec_pools": "Cloud & External Quota Pools",
         "sec_wheels": "Native Antigravity Stack",
@@ -157,6 +158,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "lbl_budget": "Monthly Cloud / Gemini Credit Budget (USD)",
         "lbl_rem_quick": "Quick-calibrate from GCP Remaining Balance USD (optional)",
         "lbl_ext_used": "External Used USD",
+        "lbl_plan_price": "Monthly Plan Price (USD, for ROI)",
         "lbl_flow_cap": "Flow Monthly Baseline Credits",
         "lbl_colab_cap": "Colab Monthly Baseline CU",
         "lbl_model": "Triage Model",
@@ -174,14 +176,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "run_now": "Run Now",
         "footer_left": "Loopback 127.0.0.1 · Native Antigravity 2.0 · Shortcuts: R Refresh · S Calibrate · Esc Close",
         "github_repo": "GitHub",
-        "star_prompt_title": "Enjoying Google AI Ultra Maximizer?",
+        "star_prompt_title": "Enjoying Google AI Pro Maximizer?",
         "star_prompt_desc": "Give us a star on GitHub to help the project grow!",
         "star_cta": "Star on GitHub",
         "star_starring": "Starring…",
         "star_open_gh": "Open GitHub",
         "star_dismiss": "Dismiss",
         "star_thanks_title": "Thanks for the star!",
-        "star_thanks_desc": "May your dual 5h and Ultra pools never go to waste.",
+        "star_thanks_desc": "May your dual 5h and Pro pools never go to waste.",
         "btn_check_update": "Check Updates",
         "upd_checking": "Checking…",
         "upd_title": "Update Available",
@@ -2570,7 +2572,7 @@ def render_cockpit_page(
     <div class="form-grid">
       <div class="field">
         <label>{html.escape(t['lbl_budget'])}</label>
-        <input id="inp_budget" type="number" step="0.01" min="0" name="PAID_API_MONTHLY_USD" value="{html.escape(budget_val)}" placeholder="50" />
+        <input id="inp_budget" type="number" step="0.01" min="0" name="PAID_API_MONTHLY_USD" value="{html.escape(budget_val)}" placeholder="10" />
       </div>
       <div class="field">
         <label>{html.escape(t['lbl_ext_used'])}</label>
@@ -2578,7 +2580,11 @@ def render_cockpit_page(
       </div>
       <div class="field full">
         <label>{html.escape(t['lbl_rem_quick'])}</label>
-        <input id="inp_rem_quick" type="number" step="0.01" min="0" placeholder="e.g. 50.00" oninput="syncExternalFromRemaining()" />
+        <input id="inp_rem_quick" type="number" step="0.01" min="0" placeholder="e.g. 10.00" oninput="syncExternalFromRemaining()" />
+      </div>
+      <div class="field">
+        <label>{html.escape(t['lbl_plan_price'])}</label>
+        <input type="number" step="0.01" min="0" name="PLAN_MONTHLY_USD" value="{runtime.plan_monthly_usd:g}" placeholder="19.99" />
       </div>
       <div class="field">
         <label>{html.escape(t['lbl_flow_cap'])}</label>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turnkey idempotent bootstrapper for Google AI Ultra Maximizer (Fleet-Hub v3.0)
+# Turnkey idempotent bootstrapper for Google AI Pro Maximizer (Fleet-Hub v3.0)
 # Usage: ./scripts/bootstrap.sh [--minimal | --with-wheels | --with-skills | --all] [--start-service]
 set -euo pipefail
 
@@ -39,13 +39,13 @@ for arg in "$@"; do
       ;;
     -h|--help)
       cat <<'EOF'
-Google AI Ultra Maximizer (Fleet-Hub) Bootstrapper
+Google AI Pro Maximizer (Fleet-Hub) Bootstrapper
 
 Usage:
   ./scripts/bootstrap.sh [options]
 
 Options:
-  --minimal         Install core CLI (`ultra` / `fleet`) + initialize config only (default)
+  --minimal         Install core CLI (`pro` / `fleet` / `ultra`) + initialize config only (default)
   --with-wheels     Also install core open-source wheels (`agy-lens`, `agent-desktop`, `antigravity-usage`, `apprise`)
   --with-skills     Also install curated `mattpocock/skills`, `agent-desktop`, `ultra-quota-advisor`, and `gemini-web-research` into ~/.agents/skills
   --all             Equivalent to `--with-wheels --with-skills`
@@ -75,15 +75,16 @@ PY
 
 command -v git >/dev/null 2>&1 || { echo "Error: git is required." >&2; exit 1; }
 
-echo "==> Linking CLI binaries (`ultra` and `fleet`) into ${BIN_DIR}..."
+echo "==> Linking CLI binaries (\`pro\`, \`fleet\`, and \`ultra\` alias) into ${BIN_DIR}..."
 mkdir -p "${BIN_DIR}"
 chmod +x "${REPO_ROOT}/bin/fleet"
-ln -sf "${REPO_ROOT}/bin/fleet" "${BIN_DIR}/ultra"
+ln -sf "${REPO_ROOT}/bin/fleet" "${BIN_DIR}/pro"
 ln -sf "${REPO_ROOT}/bin/fleet" "${BIN_DIR}/fleet"
+ln -sf "${REPO_ROOT}/bin/fleet" "${BIN_DIR}/ultra"
 
 export FLEET_WORKSPACE_ROOT="${WORKSPACE_ROOT}"
 echo "==> Initializing workspace & config (${WORKSPACE_ROOT})..."
-"${BIN_DIR}/ultra" init
+"${BIN_DIR}/pro" init
 
 if [ "${WITH_WHEELS}" -eq 1 ]; then
   echo "==> Installing recommended open-source wheels..."
@@ -207,14 +208,14 @@ fi
 
 if [ "${START_SERVICE}" -eq 1 ]; then
   echo "==> Installing and starting background daemon..."
-  "${BIN_DIR}/ultra" service install
+  "${BIN_DIR}/pro" service install
 fi
 
 echo "==> Running doctor check..."
-"${BIN_DIR}/ultra" doctor
+"${BIN_DIR}/pro" doctor
 echo ""
 echo "Done! Next steps:"
-echo "  1. Start foreground cockpit: ultra daemon (then open http://127.0.0.1:7788)"
-echo "  2. Or run in background   : ultra service install"
-echo "  3. Calibrate Cloud credit : Click 'Settings / Calibrate' in the web cockpit ($10 / $40 / $50 / $100)"
+echo "  1. Start foreground cockpit: pro daemon (then open http://127.0.0.1:7788)"
+echo "  2. Or run in background   : pro service install"
+echo "  3. Calibrate Cloud credit : Click 'Settings / Calibrate' in the web cockpit ($10 Pro / $50 Ultra / $100 Ultra 20x)"
 echo "  4. Add '${BIN_DIR}' to your shell PATH if not already present."

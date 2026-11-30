@@ -1,4 +1,4 @@
-"""Ultra Burn Advisor: actionable routing advice to maximize Google AI Ultra value before quota resets."""
+"""Pro Burn Advisor: actionable routing advice to maximize Google AI Pro value before quota resets."""
 
 from __future__ import annotations
 
@@ -90,10 +90,17 @@ def _fmt_dual_en(pct_5h: float | None, pct_wk: float | None, eff: float | None) 
     return "n/a"
 
 
+def _plan_tier_label(plan_monthly_usd: float) -> str:
+    return "Ultra" if plan_monthly_usd >= 100.0 else "Pro"
+
+
 def build_burn_recommendations(
     cards: list[dict[str, Any]],
     lens_stats: dict[str, Any] | None = None,
     now: datetime | None = None,
+    plan_monthly_usd: float = 19.99,
+    flow_monthly_credits: float = 1000.0,
+    colab_monthly_cu: float = 200.0,
 ) -> list[dict[str, str]]:
     """Analyze live pool balances and emit concrete scheduling advice."""
     cur = now or datetime.now()
@@ -101,6 +108,7 @@ def build_burn_recommendations(
     days_left_inclusive = max(1, last_day - cur.day + 1)
     by_pool = {c.get("pool", ""): c for c in cards}
     advice: list[dict[str, str]] = []
+    tier_label = _plan_tier_label(plan_monthly_usd)
 
     agy = _extract_agy_state(by_pool)
     gem_5h_pct = agy["gem_5h_pct"]
@@ -125,7 +133,7 @@ def build_burn_recommendations(
                 "title_en": f"Claude 5.5 Weekly down to {c5_wk_pct:.1f}% (Gemini 4 has {gem_en})",
                 "action": "虽然 Claude 5h 滚动池仍有余量，但周池接近见底；请把主力编码与审查切回 Gemini 4 Neon/Carbon，保住本周剩余 Claude 额度。",
                 "action_en": "Route coding and reviews back to Gemini 4 Neon/Carbon—Claude 5.5's weekly budget is nearly depleted despite 5h headroom.",
-                "command": "ultra status",
+                "command": "pro status",
             }
         )
     elif (
@@ -149,7 +157,7 @@ def build_burn_recommendations(
                 "title_en": f"Claude Opus / Sonnet 5.5 is {c5_5h_pct:.0f}% idle ({reset_en}{c5_wk_note_en}){gem_note_en}",
                 "action": "立即把编码、Review、子代理线程在 Antigravity 切换到 Claude Opus 5.5，零损耗保护 Gemini 周池。",
                 "action_en": "Switch coding, reviews, and threads in Antigravity to Claude 5.5 to protect Gemini Weekly.",
-                "command": "ultra wakeup",
+                "command": "pro wakeup",
             }
         )
     elif gem_has_5h and isinstance(gem_eff_pct, (int, float)) and isinstance(c5_eff_pct, (int, float)) and gem_eff_pct >= 45.0 and c5_eff_pct >= 45.0:
@@ -166,30 +174,32 @@ def build_burn_recommendations(
         advice.append(
             {
                 "severity": "opportunity",
-                "pool": "AI Ultra 双 5h + 周池",
-                "pool_en": "AI Ultra Dual 5h + Weekly",
+                "pool": f"AI {tier_label} 双 5h + 周池",
+                "pool_en": f"AI {tier_label} Dual 5h + Weekly",
                 "title": title_zh,
                 "title_en": title_en,
-                "action": "已解锁最高档双 5h + 1周滚动双池：在 Antigravity IDE / Swarm 中可并行跑 Gemini 4 Neon/Carbon 与 Claude Opus 5.5，兼顾每 5 小时刷新与每周上限。",
+                "action": "已解锁双 5h + 1周滚动双池：在 Antigravity IDE / Swarm 中可并行跑 Gemini 4 Neon/Carbon 与 Claude Opus 5.5，兼顾每 5 小时刷新与每周上限。",
                 "action_en": "Both Gemini 4 and Claude 5.5 track 5h + 7d weekly rolling limits independently—run heavy parallel threads in Antigravity.",
-                "command": "ultra wakeup",
+                "command": "pro wakeup",
             }
         )
 
     flow = by_pool.get("flow_credits") or {}
     flow_meta = flow.get("meta") or {}
     flow_credits = flow_meta.get("credits")
-    if isinstance(flow_credits, (int, float)) and flow_credits >= 100.0:
+    flow_min_advice = min(100.0, max(50.0, flow_monthly_credits * 0.05))
+    flow_urgent_min = max(200.0, flow_monthly_credits * 0.2)
+    if isinstance(flow_credits, (int, float)) and flow_credits >= flow_min_advice:
         per_day = flow_credits / days_left_inclusive
         clips_per_day = per_day / 27.0  # ~27 credits per 9s 720p omni-1.2-flash clip
-        sev = "urgent" if days_left_inclusive <= 6 and flow_credits >= 2000 else "opportunity"
+        sev = "urgent" if days_left_inclusive <= 6 and flow_credits >= flow_urgent_min else "opportunity"
         advice.append(
             {
                 "severity": sev,
                 "pool": "Google Flow 月清零池",
                 "pool_en": "Google Flow Monthly Expiring",
-                "title": f"Flow 还剩 {flow_credits:,.0f} 积分（月底仅剩 {days_left_inclusive} 天，需日均烧 {per_day:,.0f} 点 ≈ {clips_per_day:.0f} 条 9s 720p 短片）",
-                "title_en": f"Flow has {flow_credits:,.0f} credits ({days_left_inclusive}d left · target {per_day:,.0f}/day ≈ {clips_per_day:.0f} 9s clips)",
+                "title": f"Flow 还剩 {flow_credits:,.0f} 积分（月底仅剩 {days_left_inclusive} 天，需日均烧 {per_day:,.0f} 点 ≈ {clips_per_day:.1f} 条 9s 720p 短片）",
+                "title_en": f"Flow has {flow_credits:,.0f} credits ({days_left_inclusive}d left · target {per_day:,.0f}/day ≈ {clips_per_day:.1f} 9s clips)",
                 "action": "月底过期不结转，建议批量投喂 `gflow video t2v / i2v`（2026-11 冲刺素材库或短剧母带）。",
                 "action_en": "Credits expire at month-end with zero rollover; queue `gflow video t2v / i2v` batches.",
                 "command": "gflow video t2v \"...\" --model omni-1.2-flash --duration 9 --aspect 9:16",
@@ -198,7 +208,8 @@ def build_burn_recommendations(
 
     colab = by_pool.get("colab_cu") or {}
     colab_bal = (colab.get("meta") or {}).get("balance")
-    if isinstance(colab_bal, (int, float)) and colab_bal >= 100.0:
+    colab_min_advice = min(100.0, max(20.0, colab_monthly_cu * 0.1))
+    if isinstance(colab_bal, (int, float)) and colab_bal >= colab_min_advice:
         cu_per_day = colab_bal / days_left_inclusive
         l4_hours = colab_bal / 1.94
         advice.append(
@@ -255,7 +266,7 @@ def build_burn_recommendations(
                         if eg_end
                         else "Click Sync GCP Credits on the card to refresh deductions."
                     ),
-                    "command": "ultra sync-gcp-credits",
+                    "command": "pro sync-gcp-credits",
                 }
             )
     elif paid.get("badge_tone") == "muted":
@@ -266,12 +277,12 @@ def build_burn_recommendations(
                 "pool_en": "Google Cloud / Gemini Credits",
                 "title": "Developer Paid API 赠金池尚未同步",
                 "title_en": "GCP / Developer Paid API credits not synced yet",
-                "action": "点卡片上的「自动读取 GCP 赠金」自动汇总账单，或点 ⚙️ 手动设置总额（$10/$40/$50/$100）。",
-                "action_en": "Click Auto-Sync GCP Credits on the card or open Calibrate to set your monthly credit grant.",
-                "command": "ultra sync-gcp-credits",
+                "action": "点卡片上的「自动读取 GCP 赠金」自动汇总账单，或点 ⚙️ 手动设置总额（Pro $10 / Ultra $50 / $100）。",
+                "action_en": "Click Auto-Sync GCP Credits on the card or open Calibrate to set your monthly credit grant ($10 Pro / $50 Ultra).",
+                "command": "pro sync-gcp-credits",
             }
         )
-    elif isinstance(paid_meta.get("remaining_usd"), (int, float)) and float(paid_meta["remaining_usd"]) >= 5.0:
+    elif isinstance(paid_meta.get("remaining_usd"), (int, float)) and float(paid_meta["remaining_usd"]) >= 2.0:
         rem_usd = float(paid_meta["remaining_usd"])
         bud_usd = float(paid_meta.get("budget_usd") or 0.0)
         advice.append(
@@ -283,7 +294,7 @@ def build_burn_recommendations(
                 "title_en": f"Paid API credits: ${rem_usd:.2f} / ${bud_usd:.0f} left (manual baseline)",
                 "action": "点击驾驶舱卡片上的「自动读取 GCP 赠金」可自动算出 VPS 等云消费后的真实可用余额。",
                 "action_en": "Click Auto-Sync GCP Credits to verify real grant balances after VPS & cloud spend.",
-                "command": "ultra sync-gcp-credits",
+                "command": "pro sync-gcp-credits",
             }
         )
     elif paid.get("pool") == "paid_gemini_api" and paid_meta.get("budget_usd", 0) <= 0:
@@ -296,21 +307,22 @@ def build_burn_recommendations(
                 "title_en": "Paid API Key configured; GCP credit grants not synced",
                 "action": "点击「自动读取 GCP 赠金」即可自动抓取所有生效赠金明细与剩余美元。",
                 "action_en": "Click Auto-Sync GCP Credits to fetch active grant balances and expiration dates.",
-                "command": "ultra sync-gcp-credits",
+                "command": "pro sync-gcp-credits",
             }
         )
 
     if isinstance(lens_stats, dict) and float(lens_stats.get("d7_usd") or 0.0) > 0:
         d7_usd = float(lens_stats["d7_usd"])
-        roi = d7_usd / 249.99
+        denom = max(float(plan_monthly_usd), 0.01)
+        roi = d7_usd / denom
         advice.append(
             {
                 "kind": "roi",
                 "severity": "info",
                 "pool": "Agy-Lens 算力回本统计",
                 "pool_en": "Agy-Lens 7d ROI",
-                "title": f"近 7 天本地实测等效 API 消耗 ${d7_usd:.2f}（{int(lens_stats.get('d7_calls') or 0):,} 次调用，7 天即回本 Ultra 月费的 {roi:.2f}×）",
-                "title_en": f"7d API-equivalent value: ${d7_usd:.2f} ({int(lens_stats.get('d7_calls') or 0):,} calls · {roi:.2f}× of $249.99/mo Ultra)",
+                "title": f"近 7 天本地实测等效 API 消耗 ${d7_usd:.2f}（{int(lens_stats.get('d7_calls') or 0):,} 次调用，7 天即回本 {tier_label} 月费的 {roi:.2f}×）",
+                "title_en": f"7d API-equivalent value: ${d7_usd:.2f} ({int(lens_stats.get('d7_calls') or 0):,} calls · {roi:.2f}× of ${denom:.2f}/mo {tier_label})",
                 "action": "终端执行 `agy-lens` 或在 Antigravity 右侧边栏打开 Agy Lens 查看各模型细粒度 tok/s 与上下文占比。",
                 "action_en": "Run `agy-lens` or open the Agy Lens sidebar for per-model tok/s and context breakdown.",
                 "command": "agy-lens",
@@ -324,12 +336,15 @@ def compute_routing_verdict(
     cards: list[dict[str, Any]],
     lens_stats: dict[str, Any] | None = None,
     now: datetime | None = None,
+    plan_monthly_usd: float = 19.99,
+    flow_monthly_credits: float = 1000.0,
 ) -> dict[str, Any]:
     """Produce a deterministic, zero-token routing verdict for native Antigravity and UI."""
     cur = now or datetime.now()
     last_day = calendar.monthrange(cur.year, cur.month)[1]
     days_left = max(1, last_day - cur.day + 1)
     by_pool = {c.get("pool", ""): c for c in cards}
+    tier_label = _plan_tier_label(plan_monthly_usd)
 
     agy = _extract_agy_state(by_pool)
     gem_5h_val = agy["gem_5h_pct"]
@@ -349,7 +364,8 @@ def compute_routing_verdict(
     wakeup_needed = c5_5h_val is not None and c5_5h_val >= 99.0 and (c5_wk_val is None or c5_wk_val >= 20.0)
 
     expiring_pools: list[str] = []
-    if isinstance(flow_credits, (int, float)) and flow_credits >= 500.0 and days_left <= 7:
+    flow_exp_min = max(100.0, flow_monthly_credits * 0.15)
+    if isinstance(flow_credits, (int, float)) and flow_credits >= flow_exp_min and days_left <= 7:
         expiring_pools.append(f"flow_credits ({flow_credits:,.0f} pts, {days_left}d left)")
     if isinstance(eg, dict) and isinstance(eg.get("days_left"), int) and eg["days_left"] <= 21 and float(eg.get("remaining") or 0) >= 1.0:
         expiring_pools.append(f"gcp_grant (${float(eg['remaining']):.2f}, {eg['days_left']}d left)")
@@ -370,13 +386,13 @@ def compute_routing_verdict(
             c5_zh = _fmt_dual_zh(c5_5h_val, c5_wk_val, c5_eff_val)
             gem_en = _fmt_dual_en(gem_5h_val, gem_wk_val, gem_eff_val)
             c5_en = _fmt_dual_en(c5_5h_val, c5_wk_val, c5_eff_val)
-            headline_zh = f"AI Ultra 双池充沛（Gemini {gem_zh} · Claude 5.5 {c5_zh}）"
-            headline_en = f"AI Ultra Dual Pools Ready (Gemini {gem_en} · Claude 5.5 {c5_en})"
+            headline_zh = f"AI {tier_label} 双池充沛（Gemini {gem_zh} · Claude 5.5 {c5_zh}）"
+            headline_en = f"AI {tier_label} Dual Pools Ready (Gemini {gem_en} · Claude 5.5 {c5_en})"
             reason_zh = "两个主池均同时享有每 5 小时与 1 周滚动限额：Antigravity 可自由并行使用 Claude Opus 5.5 与 Gemini 4 Neon/Carbon。"
             reason_en = "Both Gemini 4 and Claude 5.5 have healthy 5h + 7d weekly headroom—run heavy parallel threads in Antigravity."
         else:
-            headline_zh = f"AI Ultra 双 5h 滚动池全开（Gemini 4 {gem_eff_val:.0f}% · Claude 5.5 {c5_eff_val:.0f}%）"
-            headline_en = f"AI Ultra Dual 5h Rolling Active (Gemini 4 {gem_eff_val:.0f}% · Claude 5.5 {c5_eff_val:.0f}%)"
+            headline_zh = f"AI {tier_label} 双 5h 滚动池全开（Gemini 4 {gem_eff_val:.0f}% · Claude 5.5 {c5_eff_val:.0f}%）"
+            headline_en = f"AI {tier_label} Dual 5h Rolling Active (Gemini 4 {gem_eff_val:.0f}% · Claude 5.5 {c5_eff_val:.0f}%)"
             reason_zh = "两个主池均每 5 小时独立刷新：Antigravity 可自由并行使用 Claude Opus 5.5 与 Gemini 4 Neon/Carbon。"
             reason_en = "Both Gemini 4 and Claude 5.5 refresh every 5 hours independently—run heavy parallel threads in Antigravity."
     elif c5_eff_val is not None and c5_eff_val >= 40.0 and (gem_wk_val is None or gem_wk_val < 55.0):
@@ -426,7 +442,7 @@ def compute_routing_verdict(
         reason_en = "Claude 5h rolling window is cooling; use Gemini 4 until the next 5h reset."
 
     d7_usd = float((lens_stats or {}).get("d7_usd") or 0.0)
-    roi_x = round(d7_usd / 249.99, 2) if d7_usd > 0 else 0.0
+    roi_x = round(d7_usd / max(float(plan_monthly_usd), 0.01), 2) if d7_usd > 0 else 0.0
 
     return {
         "mode": mode,

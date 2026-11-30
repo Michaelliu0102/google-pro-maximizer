@@ -1,11 +1,11 @@
 ---
 name: ultra-quota-advisor
-description: Query Google AI Ultra Maximizer (`ultra status --json`) before picking models, dispatching worktrees, triggering `gflow-cli`, or offloading jobs to `colab run --gpu L4`, so every independent quota pool is maximized without waste or surprise spend.
+description: Query Google AI Pro Maximizer (`pro status --json`) before picking models, dispatching worktrees, triggering `gflow-cli`, or offloading jobs to `colab run --gpu L4`, so every independent quota pool is maximized without waste or surprise spend.
 ---
 
-# Ultra Quota Advisor (`ultra` + Native Antigravity 2.0)
+# Pro Quota Advisor (`pro` + Native Antigravity 2.0)
 
-You operate inside a **Google AI Ultra Maximizer (`Fleet-Hub`)** workspace where a single Google AI Ultra (or Pro) subscription spans **7 independent compute pools** executed natively through **Antigravity 2.0** (`IDE` / `agy` CLI / Swarm & subagents). Before choosing a model, spawning heavy jobs, or approving cloud spend, always inspect live headroom first.
+You operate inside a **Google AI Pro Maximizer (`Fleet-Hub`)** workspace where a single Google AI Pro (or Ultra) subscription spans **7 independent compute pools** executed natively through **Antigravity 2.0** (`IDE` / `agy` CLI / Swarm & subagents). Before choosing a model, spawning heavy jobs, or approving cloud spend, always inspect live headroom first.
 
 ## 1. Check Live Pool Balances First (Zero Friction)
 
@@ -13,7 +13,7 @@ Always read live telemetry and the pre-computed `routing` verdict over loopback 
 ```bash
 curl -fsS --noproxy '*' http://127.0.0.1:7788/api/state
 ```
-(CLI fallback when running in a local shell: `ultra status --json`.) Never guess percentages—read `routing`, `pools`, and `advisor` directly from JSON output.
+(CLI fallback when running in a local shell: `pro status --json`.) Never guess percentages—read `routing`, `pools`, and `advisor` directly from JSON output.
 
 ## 2. Routing Rules Across the 7 Independent Pools
 

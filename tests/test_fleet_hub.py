@@ -423,7 +423,7 @@ class TestFleetHub(unittest.TestCase):
                     # Blank password input must not overwrite stored key
                     self.assertNotIn("GEMINI_PAID_API_KEY", p_save.call_args[0][0])
 
-                    for lang_q, marker in [("en", "Ultra Burn Advisor"), ("zh", "算力榨干参谋")]:
+                    for lang_q, marker in [("en", "Pro Burn Advisor"), ("zh", "算力榨干参谋")]:
                         conn.request("GET", f"/?lang={lang_q}&privacy=1")
                         r_lang = conn.getresponse()
                         html_txt = r_lang.read().decode("utf-8")
@@ -779,7 +779,7 @@ class TestFleetHub(unittest.TestCase):
             ok_fb, _msg_fb, data_fb = star_github_repo(sec)
             self.assertFalse(ok_fb)
             self.assertEqual(data_fb["via"], "browser")
-            self.assertEqual(data_fb["fallback_url"], "https://github.com/IMYin/google-ultra-maximizer")
+            self.assertEqual(data_fb["fallback_url"], "https://github.com/Michaelliu0102/google-pro-maximizer")
 
         bad_check = check_github_starred(sec, repository="IMYin/../evil", force=True)
         self.assertFalse(bad_check["ok"])
@@ -1492,6 +1492,49 @@ class TestFleetHub(unittest.TestCase):
                 self.assertEqual(len(ev2), 2)
                 self.assertEqual(ev2[0]["detail"], "gdoc_exported:demo.md")
                 self.assertEqual(db.get_meta("last_gdoc_pending_json", ""), "")
+
+    def test_google_ai_pro_defaults_and_roi_scaling(self) -> None:
+        sec = RuntimeSecrets()
+        self.assertAlmostEqual(sec.plan_monthly_usd, 19.99, places=2)
+        self.assertAlmostEqual(sec.flow_monthly_credits, 1000.0, places=2)
+        self.assertAlmostEqual(sec.colab_monthly_cu, 200.0, places=2)
+
+        cards = [
+            {
+                "pool": "flow_credits",
+                "meta": {"credits": 350.0},
+            },
+            {
+                "pool": "colab_cu",
+                "meta": {"balance": 50.0},
+            },
+        ]
+        now_month_end = datetime(2026, 11, 28, 12, 0, 0)
+        advice = build_burn_recommendations(
+            cards,
+            lens_stats={"d7_usd": 39.98, "d7_calls": 42},
+            now=now_month_end,
+            plan_monthly_usd=sec.plan_monthly_usd,
+            flow_monthly_credits=sec.flow_monthly_credits,
+            colab_monthly_cu=sec.colab_monthly_cu,
+        )
+        flow_adv = next(a for a in advice if "Flow" in a["pool"])
+        self.assertEqual(flow_adv["severity"], "urgent")
+        colab_adv = next(a for a in advice if "Colab" in a["pool"])
+        self.assertEqual(colab_adv["severity"], "opportunity")
+        roi_adv = next(a for a in advice if a.get("kind") == "roi")
+        self.assertIn("2.00×", roi_adv["title"])
+        self.assertIn("$19.99/mo Pro", roi_adv["title_en"])
+
+        verdict = compute_routing_verdict(
+            cards,
+            lens_stats={"d7_usd": 39.98, "d7_calls": 42},
+            now=now_month_end,
+            plan_monthly_usd=sec.plan_monthly_usd,
+            flow_monthly_credits=sec.flow_monthly_credits,
+        )
+        self.assertAlmostEqual(verdict["lens_roi_x"], 2.0, places=2)
+        self.assertTrue(any("flow_credits" in p for p in verdict["expiring_pools"]))
 
 
 if __name__ == "__main__":

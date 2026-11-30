@@ -19,9 +19,9 @@ from .config import (
     resolve_tool_bin,
 )
 
-NEW_LAUNCHD_LABEL = "io.ultra-maximizer.daemon"
+NEW_LAUNCHD_LABEL = "io.pro-maximizer.daemon"
 LEGACY_LAUNCHD_LABEL = f"com.{os.environ.get('USER') or Path.home().name}.fleet-hub"
-SYSTEMD_UNIT_NAME = "ultra-maximizer.service"
+SYSTEMD_UNIT_NAME = "pro-maximizer.service"
 
 
 def init_workspace() -> list[str]:
@@ -70,7 +70,7 @@ def _detect_macos_plist() -> tuple[str, Path]:
 def _macos_service_action(action: str) -> tuple[bool, str]:
     uid = os.getuid()
     label, plist_path = _detect_macos_plist()
-    log_dir = Path.home() / ".config" / "ultra-maximizer"
+    log_dir = Path.home() / ".config" / "pro-maximizer"
     if label == LEGACY_LAUNCHD_LABEL:
         log_dir = Path.home() / ".config" / "fleet-hub"
     log_dir.mkdir(parents=True, exist_ok=True)

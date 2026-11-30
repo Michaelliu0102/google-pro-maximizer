@@ -1,4 +1,4 @@
-"""Genuine live telemetry probes for all Google AI Ultra compute/resource pools (zero fake mocks)."""
+"""Genuine live telemetry probes for all Google AI Pro compute/resource pools (zero fake mocks)."""
 
 from __future__ import annotations
 
@@ -315,7 +315,7 @@ def sync_gcp_credits_live(db: FleetDB, login_mode: bool = False) -> tuple[bool, 
         cnt = int(parsed["active_grants_count"])
         return True, f"已自动同步 GCP 赠金账单（{cnt} 笔生效）：剩余 ${rem:.2f} / ${orig:.2f}（已扣 ${used:.2f}）", parsed
     if status == "needs_login":
-        return False, "Google Cloud 浏览器会话未登录或已过期，请终端运行一次 `ultra gcp-login` 后重试", parsed
+        return False, "Google Cloud 浏览器会话未登录或已过期，请终端运行一次 `pro gcp-login` 后重试", parsed
     return False, f"GCP 账单读取未完成: {parsed.get('reason') or status}", parsed
 
 
@@ -595,7 +595,7 @@ def _probe_flow_genie(db: FleetDB, privacy: bool = False) -> dict[str, Any]:
             badge = f"🟡 会话快照 ({fetched_short})"
             badge_en = f"🟡 Snapshot ({fetched_short})"
             badge_tone = "stale"
-        denom = secrets.flow_monthly_credits if credits > 10500.0 else min(secrets.flow_monthly_credits, 10000.0)
+        denom = max(secrets.flow_monthly_credits, 1.0)
         return {
             "pool": "flow_credits",
             "title": "Google Flow + Project Genie",
@@ -712,8 +712,19 @@ def collect_cockpit_snapshot(
             except json.JSONDecodeError:
                 lens_stats = None
 
-    advisor = build_burn_recommendations(cards, lens_stats=lens_stats)
-    routing = compute_routing_verdict(cards, lens_stats=lens_stats)
+    advisor = build_burn_recommendations(
+        cards,
+        lens_stats=lens_stats,
+        plan_monthly_usd=secrets.plan_monthly_usd,
+        flow_monthly_credits=secrets.flow_monthly_credits,
+        colab_monthly_cu=secrets.colab_monthly_cu,
+    )
+    routing = compute_routing_verdict(
+        cards,
+        lens_stats=lens_stats,
+        plan_monthly_usd=secrets.plan_monthly_usd,
+        flow_monthly_credits=secrets.flow_monthly_credits,
+    )
     bridges = collect_bridge_statuses(secrets, force=force)
     capabilities = {
         "wakeup_cli": resolve_tool_bin("antigravity-usage") is not None,
