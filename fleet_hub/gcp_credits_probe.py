@@ -132,12 +132,14 @@ def parse_gcp_credits_table(
 
 def _resolve_profile_dir() -> tuple[Path, str]:
     """Locate usable Chrome/Playwright Google session profile across macOS/Linux."""
+    sys_name = platform.system()
+    default_channel = "chrome" if sys_name == "Darwin" else "chromium"
     dedicated = Path.home() / ".config" / "pro-maximizer" / "gcp-profile"
     if (dedicated / "Default").exists() or (dedicated / "Cookies").exists():
-        return dedicated, "chromium"
+        return dedicated, default_channel
     legacy_ultra = Path.home() / ".config" / "ultra-maximizer" / "gcp-profile"
     if (legacy_ultra / "Default").exists() or (legacy_ultra / "Cookies").exists():
-        return legacy_ultra, "chromium"
+        return legacy_ultra, default_channel
 
     try:
         from gflow_cli import profile_store
@@ -170,12 +172,17 @@ def _resolve_profile_dir() -> tuple[Path, str]:
 
 @contextlib.contextmanager
 def _optional_lease(profile_dir: Path):
+    lease = None
     try:
         from gflow_cli.profile_lease import ProfileLease
 
-        with ProfileLease(profile_dir):
-            yield
+        lease = ProfileLease(profile_dir)
     except Exception:
+        lease = None
+    if lease is None:
+        yield
+        return
+    with lease:
         yield
 
 
@@ -221,7 +228,10 @@ async def _run_probe(login_mode: bool = False) -> dict[str, Any]:
             try:
                 ctx = await pw.chromium.launch_persistent_context(**launch_kwargs)
             except Exception:
-                launch_kwargs.pop("channel", None)
+                if "channel" in launch_kwargs:
+                    launch_kwargs.pop("channel", None)
+                else:
+                    launch_kwargs["channel"] = "chrome"
                 ctx = await pw.chromium.launch_persistent_context(**launch_kwargs)
 
             try:
@@ -237,7 +247,7 @@ async def _run_probe(login_mode: bool = False) -> dict[str, Any]:
                     if not login_mode and ("accounts.google.com" in cur_url or "signin" in cur_url):
                         return {
                             "status": "needs_login",
-                            "reason": "Google Cloud Console sign-in required; run `ultra gcp-login` once.",
+                            "reason": "Google Cloud Console sign-in required; run `pro gcp-login` once.",
                         }
 
                     table_data = await page.evaluate(
@@ -260,7 +270,7 @@ async def _run_probe(login_mode: bool = False) -> dict[str, Any]:
                 if not rows:
                     return {
                         "status": "empty",
-                        "reason": "No billing credit rows found (check billing permissions or run `ultra gcp-login`).",
+                        "reason": "No billing credit rows found (check billing permissions or run `pro gcp-login`).",
                     }
                 return parse_gcp_credits_table(headers, rows)
             finally:
